@@ -1,14 +1,27 @@
 import Link from "next/link";
+import { BRAND } from "@/lib/brand";
+
+/** The Owlet mark: a minimal owl, just its eyes, brows and beak. Inherits the text colour. */
+export function BrandMark({ className = "size-4" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 48 48" className={className} aria-hidden>
+      <path d="M7 11L14 15M41 11L34 15" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+      <circle cx="15.5" cy="24" r="8" fill="none" stroke="currentColor" strokeWidth="4.5" />
+      <circle cx="32.5" cy="24" r="8" fill="none" stroke="currentColor" strokeWidth="4.5" />
+      <circle cx="15.5" cy="24" r="3" fill="currentColor" />
+      <circle cx="32.5" cy="24" r="3" fill="currentColor" />
+      <path d="M20.5 34H27.5L24 40Z" fill="currentColor" />
+    </svg>
+  );
+}
 
 export function Logo({ href = "/" }: { href?: string }) {
   return (
-    <Link href={href} className="flex items-center gap-2 font-semibold tracking-tight">
-      <span className="grid size-7 place-items-center rounded-lg bg-primary text-primary-foreground">
-        <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-          <path d="M5 6l7 13 7-13" />
-        </svg>
+    <Link href={href} className="flex items-center gap-2 font-bold tracking-tight">
+      <span className="grid size-7 place-items-center rounded-lg bg-accent text-accent-foreground">
+        <BrandMark className="size-5" />
       </span>
-      <span className="text-[15px]">Vault</span>
+      <span className="text-[16px]">{BRAND.name}</span>
     </Link>
   );
 }

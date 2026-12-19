@@ -7,6 +7,7 @@
  * decoded, risk-checked and shown to the user, who must explicitly approve it.
  * Nothing is ever signed automatically.
  */
+import { BRAND } from "@/lib/brand";
 import type { WalletKitTypes } from "@reown/walletkit";
 import type { SessionTypes } from "@walletconnect/types";
 import { allEvmNetworks } from "@/lib/chains/registry";
@@ -70,7 +71,7 @@ export async function initWalletConnect(): Promise<Kit | null> {
       kit = await WalletKit.init({
         core,
         metadata: {
-          name: "Vault",
+          name: BRAND.name,
           description: "Non-custodial wallet",
           url: window.location.origin,
           icons: [`${window.location.origin}/icon.svg`],

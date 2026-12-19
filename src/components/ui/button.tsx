@@ -14,7 +14,7 @@ const buttonVariants = cva(
         ghost: "hover:bg-muted",
         subtle: "bg-muted hover:bg-muted/70",
         danger: "bg-danger text-white hover:opacity-90",
-        link: "text-accent underline-offset-4 hover:underline rounded-none px-0",
+        link: "text-accent-ink underline-offset-4 hover:underline rounded-none px-0",
       },
       size: {
         default: "h-10 px-5",

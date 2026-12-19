@@ -260,7 +260,7 @@ function SendInner() {
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <Label htmlFor="amount">Amount</Label>
-            {holding && <button type="button" onClick={setMax} className="text-xs font-medium text-accent">Max</button>}
+            {holding && <button type="button" onClick={setMax} className="text-xs font-medium text-accent-ink">Max</button>}
           </div>
           <div className="relative">
             <Input id="amount" inputMode="decimal" value={amountStr} onChange={(e) => setAmountStr(e.target.value)} placeholder="0.00" className="pr-20 text-lg tabular" aria-invalid={Boolean(amountErr)} />

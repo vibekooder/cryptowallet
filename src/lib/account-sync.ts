@@ -1,3 +1,4 @@
+import { BRAND } from "@/lib/brand";
 import { createSiweMessage } from "viem/siwe";
 import { api } from "./api-client";
 import { getEvmSigner } from "./wallet/keyring";
@@ -10,7 +11,7 @@ export async function signIn(account: Account) {
   const message = createSiweMessage({
     domain: window.location.host,
     address: account.evmAddress,
-    statement: "Sign in to Vault to sync non-sensitive wallet preferences. This does not authorize any transaction.",
+    statement: `Sign in to ${BRAND.name} to sync non-sensitive wallet preferences. This does not authorize any transaction.`,
     uri: window.location.origin,
     version: "1",
     chainId: 1,

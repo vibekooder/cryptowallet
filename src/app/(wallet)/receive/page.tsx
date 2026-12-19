@@ -78,8 +78,8 @@ export default function Receive() {
               )}
               {network.isTestnet && network.faucet && (
                 <p className="pt-1">
-                  Need test funds? <a className="text-accent underline" href={network.faucet} target="_blank" rel="noopener noreferrer">Open the {network.shortName} faucet</a>.
-                  {tokens.some((t) => t.faucet) && <> Test USDC: <a className="text-accent underline" href="https://faucet.circle.com" target="_blank" rel="noopener noreferrer">Circle faucet</a>.</>}
+                  Need test funds? <a className="text-accent-ink underline" href={network.faucet} target="_blank" rel="noopener noreferrer">Open the {network.shortName} faucet</a>.
+                  {tokens.some((t) => t.faucet) && <> Test USDC: <a className="text-accent-ink underline" href="https://faucet.circle.com" target="_blank" rel="noopener noreferrer">Circle faucet</a>.</>}
                 </p>
               )}
             </CardContent>

@@ -1,4 +1,5 @@
 "use client";
+import { BRAND } from "@/lib/brand";
 import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -58,7 +59,7 @@ export default function CreateWallet() {
           </div>
           <PhraseGrid phrase={phrase!} />
           <Notice tone="danger" title="Never share this phrase">
-            Anyone with these words controls your funds. Vault support will never ask for it. No legitimate website will ask you to type it.
+            Anyone with these words controls your funds. {BRAND.name} support will never ask for it. No legitimate website will ask you to type it.
           </Notice>
           <label className="flex items-start gap-3 text-sm">
             <input type="checkbox" className="mt-0.5 size-4 accent-current" checked={ack} onChange={(e) => setAck(e.target.checked)} />

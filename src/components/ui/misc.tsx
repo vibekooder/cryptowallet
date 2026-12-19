@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 export function Badge({ className, tone = "neutral", ...props }: React.HTMLAttributes<HTMLSpanElement> & { tone?: "neutral" | "accent" | "success" | "warning" | "danger" }) {
   const tones = {
     neutral: "bg-muted text-muted-foreground",
-    accent: "bg-accent-soft text-accent",
+    accent: "bg-accent-soft text-accent-ink",
     success: "bg-success-soft text-success",
     warning: "bg-warning-soft text-warning",
     danger: "bg-danger-soft text-danger",

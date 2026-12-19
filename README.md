@@ -1,6 +1,6 @@
-# Vault — non-custodial crypto wallet (web)
+# Owlet — non-custodial crypto wallet (web)
 
-Vault is a self-custody wallet for Ethereum, Base, Arbitrum, Optimism, Polygon, BNB Smart Chain and Bitcoin.
+Owlet is a self-custody wallet for Ethereum, Base, Arbitrum, Optimism, Polygon, BNB Smart Chain and Bitcoin.
 Keys are generated, encrypted and used **only in the browser**. The server never sees recovery phrases,
 private keys or passwords.
 

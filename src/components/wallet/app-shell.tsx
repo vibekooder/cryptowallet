@@ -72,7 +72,7 @@ export function AccountSwitcher() {
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger className="flex shrink-0 items-center gap-2 rounded-full border bg-card py-1 pl-1 pr-2.5 text-sm hover:bg-muted" aria-label="Switch account">
-        <span className="grid size-7 place-items-center rounded-full bg-accent-soft text-[11px] font-semibold text-accent">{acct.label.slice(0, 1).toUpperCase()}</span>
+        <span className="grid size-7 place-items-center rounded-full bg-accent-soft text-[11px] font-semibold text-accent-ink">{acct.label.slice(0, 1).toUpperCase()}</span>
         <span className="hidden max-w-28 truncate font-medium sm:inline">{acct.label}</span>
         <span className="hidden font-mono text-xs text-muted-foreground sm:inline">{shortAddr(acct.evmAddress)}</span>
         <ChevronDown className="size-3.5 text-muted-foreground" />
@@ -92,7 +92,7 @@ export function AccountSwitcher() {
                   >
                     <span className="flex-1 truncate">{a.label}</span>
                     <span className="font-mono text-xs text-muted-foreground">{shortAddr(a.evmAddress)}</span>
-                    {a.id === acct.id && <Check className="size-4 text-accent" />}
+                    {a.id === acct.id && <Check className="size-4 text-accent-ink" />}
                   </DropdownMenu.Item>
                 ))}
               {w.kind === "mnemonic" && (

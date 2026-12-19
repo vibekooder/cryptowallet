@@ -1,6 +1,7 @@
 import { ArrowRight, Fingerprint, Globe2, KeyRound, Layers, LockKeyhole, ShieldCheck } from "lucide-react";
 import Link from "next/link";
-import { Logo } from "@/components/brand";
+import { BrandMark, Logo } from "@/components/brand";
+import { BRAND } from "@/lib/brand";
 import { LandingCta } from "@/components/landing-cta";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { EVM_NETWORKS } from "@/lib/chains/registry";
@@ -25,6 +26,7 @@ export default function Landing() {
       </header>
 
       <section className="mx-auto max-w-6xl px-5 pb-20 pt-16 sm:px-8 sm:pt-24">
+        <div className="flex items-start justify-between gap-12">
         <div className="max-w-3xl">
           <p className="mb-5 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs text-muted-foreground">
             <ShieldCheck className="size-3.5" /> Non-custodial · Open architecture · No account required
@@ -33,7 +35,7 @@ export default function Landing() {
             A calm, precise home <br className="hidden sm:block" /> for your digital assets.
           </h1>
           <p className="mt-6 max-w-xl text-lg text-muted-foreground">
-            Vault is a self-custody wallet for Ethereum, its leading networks and Bitcoin. Send, receive, swap and connect to apps — with keys that never leave your device.
+            {BRAND.name} is a self-custody wallet for Ethereum, its leading networks and Bitcoin. Send, receive, swap and connect to apps — with keys that never leave your device.
           </p>
           <div className="mt-9 flex flex-wrap gap-3">
             <LandingCta />
@@ -41,6 +43,13 @@ export default function Landing() {
               How security works <ArrowRight className="size-4" />
             </Link>
           </div>
+        </div>
+        <div className="hidden shrink-0 lg:block" aria-hidden>
+          <div className="grid size-64 place-items-center rounded-[3.5rem] bg-accent text-accent-foreground shadow-[0_30px_80px_-30px_rgb(138_91_0/0.45)]">
+            <BrandMark className="size-40" />
+          </div>
+          <p className="mt-5 text-center text-sm font-medium text-muted-foreground">{BRAND.tagline}</p>
+        </div>
         </div>
         <div className="mt-16 flex flex-wrap gap-x-8 gap-y-3 text-sm text-muted-foreground">
           {[...mainnets.map((n) => ({ name: n.shortName, color: n.color })), { name: "Bitcoin", color: "#F7931A" }].map((n) => (
@@ -90,7 +99,7 @@ export default function Landing() {
 
       <footer className="border-t">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-5 py-8 text-xs text-muted-foreground sm:flex-row sm:justify-between sm:px-8">
-          <p>Vault is self-custody software. You alone are responsible for your recovery phrase.</p>
+          <p>{BRAND.name} is self-custody software. You alone are responsible for your recovery phrase.</p>
           <p>Not independently audited. Use testnets or small amounts.</p>
         </div>
       </footer>

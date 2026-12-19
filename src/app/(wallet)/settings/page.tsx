@@ -1,4 +1,5 @@
 "use client";
+import { BRAND } from "@/lib/brand";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Cloud, CloudOff } from "lucide-react";
 import { useTheme } from "next-themes";
@@ -137,7 +138,7 @@ export default function Settings() {
           )}
         </CardContent>
       </Card>
-      <p className="text-center text-xs text-muted-foreground">Vault 0.1 · Not independently audited · Use testnets or small amounts</p>
+      <p className="text-center text-xs text-muted-foreground">{BRAND.name} 0.1 · Not independently audited · Use testnets or small amounts</p>
     </div>
   );
 }
