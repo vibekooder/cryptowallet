@@ -1,10 +1,10 @@
 "use client";
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
-import { NAV, NAV2 } from "@/components/wallet/app-shell";
+import { NAV, NAV_INSIGHTS, NAV2 } from "@/components/wallet/app-shell";
 
 export default function More() {
-  const items = [...NAV.slice(1).filter((n) => !["/send", "/receive", "/activity"].includes(n.href)), ...NAV2];
+  const items = [...NAV.slice(1).filter((n) => !["/send", "/receive", "/activity"].includes(n.href)), ...NAV_INSIGHTS, ...NAV2];
   return (
     <div className="divide-y rounded-xl border bg-card">
       {items.map(({ href, label, icon: Icon }) => (

@@ -66,10 +66,11 @@ export function NetworkLabel({ network, className }: { network: Network; classNa
   );
 }
 
-export function HoldingRow({ h, reference }: { h: ValuedHolding; reference: boolean }) {
+export function HoldingRow({ h, reference, link = true }: { h: ValuedHolding; reference: boolean; link?: boolean }) {
   const { hideBalances } = usePrefs();
+  const Wrap = link ? Link : "div";
   return (
-    <Link href={`/assets/${encodeURIComponent(h.id)}`} className="flex items-center gap-3 rounded-lg px-2 py-3 transition-colors hover:bg-muted">
+    <Wrap href={`/assets/${encodeURIComponent(h.id)}`} className={cn("flex items-center gap-3 rounded-lg px-2 py-3 transition-colors", link && "hover:bg-muted")}>
       <AssetIcon symbol={h.symbol} color={h.isNative ? h.network.color : "#2775CA"} />
       <div className="min-w-0 flex-1">
         <p className="truncate font-medium">{h.name}</p>
@@ -82,7 +83,30 @@ export function HoldingRow({ h, reference }: { h: ValuedHolding; reference: bool
           <Change value={h.change24h} />
         </p>
       </div>
-    </Link>
+    </Wrap>
+  );
+}
+
+/** Remote token logo (CoinGecko CDN), with a lettered fallback. */
+export function TokenLogo({ src, symbol, size = 32 }: { src: string | null | undefined; symbol: string; size?: number }) {
+  const [failed, setFailed] = useState(false);
+  if (!src || failed) return <AssetIcon symbol={symbol} color="#6b7280" size={size} />;
+  // eslint-disable-next-line @next/next/no-img-element -- remote logos from many hosts; no optimisation needed
+  return <img src={src} alt="" width={size} height={size} loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} className="shrink-0 rounded-full bg-muted" style={{ width: size, height: size }} />;
+}
+
+export function Sparkline({ values, width = 96, height = 28 }: { values: number[] | null | undefined; width?: number; height?: number }) {
+  if (!values || values.length < 2) return <span className="text-xs text-muted-foreground">—</span>;
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const span = max - min || 1;
+  const step = width / (values.length - 1);
+  const d = values.map((v, i) => `${i ? "L" : "M"}${(i * step).toFixed(1)},${(height - 2 - ((v - min) / span) * (height - 4)).toFixed(1)}`).join(" ");
+  const up = values.at(-1)! >= values[0];
+  return (
+    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden>
+      <path d={d} fill="none" stroke={up ? "var(--success)" : "var(--danger)"} strokeWidth={1.5} />
+    </svg>
   );
 }
 

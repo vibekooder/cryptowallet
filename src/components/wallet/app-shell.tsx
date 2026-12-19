@@ -7,7 +7,12 @@ import {
   Check,
   ChevronDown,
   Clock,
+  Compass,
   Copy,
+  Crown,
+  Eye,
+  HelpCircle,
+  KeyRound,
   LayoutGrid,
   Lock,
   Network,
@@ -15,7 +20,8 @@ import {
   Plug,
   Plus,
   Settings,
-  Shield,
+  ShieldCheck,
+  Star,
   Wallet,
 } from "lucide-react";
 import { motion } from "framer-motion";
@@ -40,11 +46,19 @@ const NAV = [
   { href: "/swap", label: "Swap", icon: ArrowLeftRight },
   { href: "/connect", label: "dApps", icon: Plug },
 ];
+const NAV_INSIGHTS = [
+  { href: "/discover", label: "Discover", icon: Compass },
+  { href: "/watchlist", label: "Watchlist", icon: Star },
+  { href: "/tracking", label: "Wallet tracking", icon: Eye },
+  { href: "/security-center", label: "Security center", icon: ShieldCheck },
+];
 const NAV2 = [
   { href: "/networks", label: "Networks", icon: Network },
   { href: "/wallets", label: "Wallets", icon: Wallet },
-  { href: "/security", label: "Security", icon: Shield },
+  { href: "/security", label: "Keys & backup", icon: KeyRound },
   { href: "/settings", label: "Settings", icon: Settings },
+  { href: "/premium", label: "Premium", icon: Crown },
+  { href: "/help", label: "Help", icon: HelpCircle },
 ];
 const MOBILE = [NAV[0], NAV[3], NAV[4], NAV[2], { href: "/more", label: "More", icon: Settings }];
 
@@ -154,8 +168,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const isActive = (href: string) => path === href || path.startsWith(`${href}/`);
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[240px_1fr]">
-      <aside className="sticky top-0 hidden h-dvh flex-col border-r px-3 py-5 lg:flex">
-        <div className="px-3 pb-6">
+      <aside className="sticky top-0 hidden h-dvh flex-col overflow-y-auto border-r px-3 py-5 lg:flex">
+        <div className="px-3 pb-5">
           <Logo href="/dashboard" />
         </div>
         <nav className="flex flex-col gap-0.5">
@@ -163,7 +177,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <NavLink key={n.href} {...n} active={isActive(n.href)} />
           ))}
         </nav>
-        <div className="my-4 h-px bg-border" />
+        <div className="my-3 h-px bg-border" />
+        <nav className="flex flex-col gap-0.5">
+          {NAV_INSIGHTS.map((n) => (
+            <NavLink key={n.href} {...n} active={isActive(n.href)} />
+          ))}
+        </nav>
+        <div className="my-3 h-px bg-border" />
         <nav className="flex flex-col gap-0.5">
           {NAV2.map((n) => (
             <NavLink key={n.href} {...n} active={isActive(n.href)} />
@@ -198,4 +218,4 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   );
 }
 
-export { NAV, NAV2 };
+export { NAV, NAV_INSIGHTS, NAV2 };

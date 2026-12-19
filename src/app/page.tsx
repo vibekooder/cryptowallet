@@ -102,6 +102,13 @@ export default function Landing() {
           <p>{BRAND.name} is self-custody software. You alone are responsible for your recovery phrase.</p>
           <p>Not independently audited. Use testnets or small amounts.</p>
         </div>
+        <nav className="mx-auto flex max-w-6xl flex-wrap gap-x-4 gap-y-1 px-5 pb-8 text-xs text-muted-foreground sm:px-8">
+          <Link href="/legal/terms" className="hover:text-foreground">Terms</Link>
+          <Link href="/legal/privacy" className="hover:text-foreground">Privacy</Link>
+          <Link href="/legal/risk" className="hover:text-foreground">Risk disclosure</Link>
+          <Link href="/legal/cookies" className="hover:text-foreground">Cookies</Link>
+          <Link href="/legal/security" className="hover:text-foreground">Security</Link>
+        </nav>
       </footer>
     </div>
   );

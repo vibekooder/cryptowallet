@@ -2,6 +2,7 @@ import "server-only";
 import { createPublicClient, http, type Hex } from "viem";
 import { getEvmNetworkByChainId, type EvmNetwork } from "@/lib/chains/registry";
 import type { HistoryItem, HistoryResult } from "@/lib/history/types";
+import { decodeApproval } from "@/lib/history/approvals";
 import { env } from "./env";
 import { cacheGet, cacheSet } from "./redis";
 
@@ -42,6 +43,7 @@ function mapScan(network: EvmNetwork, owner: string, list: ScanTx[], isToken: bo
     const incoming = t.to?.toLowerCase() === me && t.from?.toLowerCase() !== me;
     const failed = t.isError === "1" || t.txreceipt_status === "0";
     const isCall = !isToken && t.input && t.input !== "0x";
+    const approval = isCall && t.from?.toLowerCase() === me ? decodeApproval(t.to, t.input) : null;
     return {
       id: `${network.id}:${t.hash}:${isToken ? t.contractAddress : "n"}`,
       networkId: network.id,
@@ -49,8 +51,9 @@ function mapScan(network: EvmNetwork, owner: string, list: ScanTx[], isToken: bo
       from: t.from,
       to: t.to,
       direction: t.from?.toLowerCase() === me && t.to?.toLowerCase() === me ? "self" : incoming ? "in" : "out",
-      type: isToken ? (incoming ? "receive" : "send") : isCall ? "contract" : incoming ? "receive" : "send",
+      type: isToken ? (incoming ? "receive" : "send") : approval ? "approve" : isCall ? "contract" : incoming ? "receive" : "send",
       method: isCall ? (t.functionName?.split("(")[0] || t.input?.slice(0, 10)) : undefined,
+      ...(approval ? { approval } : {}),
       value: t.value,
       symbol: isToken ? (t.tokenSymbol ?? "TOKEN") : network.nativeSymbol,
       decimals: isToken ? Number(t.tokenDecimal ?? 18) : network.nativeDecimals,
@@ -107,6 +110,7 @@ async function viaBlockScan(network: EvmNetwork, address: string): Promise<Histo
       if (!touches) continue;
       const receipt = await client.getTransactionReceipt({ hash: tx.hash as Hex });
       const counterparty = isErc20 ? tokenTo! : tx.to ?? "";
+      const approval = tx.from.toLowerCase() === me ? decodeApproval(tx.to, tx.input) : null;
       const incoming = counterparty.toLowerCase() === me && tx.from.toLowerCase() !== me;
       out.push({
         id: `${network.id}:${tx.hash}`,
@@ -115,7 +119,8 @@ async function viaBlockScan(network: EvmNetwork, address: string): Promise<Histo
         from: tx.from,
         to: counterparty,
         direction: incoming ? "in" : "out",
-        type: isErc20 ? (incoming ? "receive" : "send") : tx.input !== "0x" ? "contract" : incoming ? "receive" : "send",
+        type: isErc20 ? (incoming ? "receive" : "send") : approval ? "approve" : tx.input !== "0x" ? "contract" : incoming ? "receive" : "send",
+        ...(approval ? { approval, method: approval.kind === "all" ? "setApprovalForAll" : "approve" } : {}),
         value: isErc20 ? BigInt(`0x${tx.input.slice(74, 138)}`).toString() : tx.value.toString(),
         symbol: isErc20 ? "TOKEN" : network.nativeSymbol,
         decimals: isErc20 ? 18 : 18,

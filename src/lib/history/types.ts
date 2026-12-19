@@ -1,3 +1,5 @@
+import type { ApprovalCall } from "./approvals";
+
 export interface HistoryItem {
   id: string;
   networkId: string;
@@ -17,6 +19,8 @@ export interface HistoryItem {
   status: "pending" | "confirmed" | "failed" | "dropped";
   blockNumber?: number;
   fee?: string;
+  /** Decoded token permission (approve / setApprovalForAll), when this transaction granted one. */
+  approval?: ApprovalCall;
   /** True for entries recorded locally by this app (not yet seen by the indexer). */
   local?: boolean;
 }

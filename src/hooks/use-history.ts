@@ -3,8 +3,7 @@ import { useQueries } from "@tanstack/react-query";
 import type { Network } from "@/lib/chains/registry";
 import type { HistoryItem, HistoryResult } from "@/lib/history/types";
 import type { EsploraTx } from "@/lib/btc/esplora";
-import type { Account } from "@/lib/wallet/types";
-import { addressFor, btcClient, tokensFor } from "./use-portfolio";
+import { addressFor, btcClient, tokensFor, type AddressOwner } from "./use-portfolio";
 import { useLocalTxs, usePrefs } from "./use-stores";
 import { friendlyError } from "@/lib/util/format";
 
@@ -33,7 +32,7 @@ function mapBtc(network: Network, me: string, txs: EsploraTx[]): HistoryItem[] {
   });
 }
 
-async function load(network: Network, account: Account): Promise<HistoryResult> {
+async function load(network: Network, account: AddressOwner): Promise<HistoryResult> {
   const addr = addressFor(account, network);
   if (!addr) return { available: false, reason: "No address on this network", items: [] };
   if (network.family === "btc") {
@@ -46,14 +45,14 @@ async function load(network: Network, account: Account): Promise<HistoryResult> 
   return body;
 }
 
-export function useHistory(account: Account | null, networks: Network[]) {
+export function useHistory(account: AddressOwner | null, networks: Network[]) {
   const local = useLocalTxs();
   const prefs = usePrefs();
   const qs = useQueries({
     queries: networks.map((n) => ({
       queryKey: ["history", n.id, account?.id],
       queryFn: () => load(n, account!),
-      enabled: Boolean(account),
+      enabled: Boolean(account && addressFor(account, n)),
       refetchInterval: 45_000,
       retry: 1,
     })),
@@ -79,7 +78,7 @@ export function useHistory(account: Account | null, networks: Network[]) {
       } else if (q.data && !q.data.available) unavailable.push({ network: n, reason: q.data.reason ?? "Unavailable" });
       else if (q.error) unavailable.push({ network: n, reason: friendlyError(q.error) });
     });
-    const addrs = account ? [account.evmAddress.toLowerCase(), account.btc?.mainnet, account.btc?.testnet].filter(Boolean) : [];
+    const addrs = account ? [account.evmAddress?.toLowerCase(), account.btc?.mainnet, account.btc?.testnet].filter(Boolean) : [];
     const remoteHashes = new Set(remote.map((r) => `${r.networkId}:${r.hash.toLowerCase()}`));
     const localItems = local.filter((l) => ids.has(l.networkId) && addrs.includes(l.account) && !remoteHashes.has(`${l.networkId}:${l.hash.toLowerCase()}`));
     const items = [...localItems, ...remote].sort((a, b) => (b.timestamp || Number.MAX_SAFE_INTEGER) - (a.timestamp || Number.MAX_SAFE_INTEGER));

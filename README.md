@@ -23,10 +23,12 @@ Production-like stack: `docker compose up --build` (app + Postgres + Redis + one
 
 ```bash
 curl -L https://foundry.paradigm.xyz | bash && foundryup   # installs anvil (local EVM chain)
-npm test                    # 65 unit + integration tests; starts Anvil automatically
+npm test                    # 104 unit + integration tests; starts Anvil automatically
+TEST_DATABASE_URL=postgresql://… npm test   # also runs billing persistence against real Postgres (migrated)
 npm run typecheck && npm run lint
 # Browser end-to-end (needs a running app with NEXT_PUBLIC_ENABLE_LOCAL_CHAIN=true and Anvil on :8545):
 npm run build && npm start & node e2e/wallet-flow.mjs
+# LIVE_MARKET=1 also checks Discover/Watchlist against live CoinGecko data
 ```
 
 Integration tests sign and broadcast **real transactions on a local Anvil chain** (native and ERC-20 transfers,
@@ -64,7 +66,10 @@ Browser (all key material lives here)                 Server (Next.js route hand
 | `src/lib/evm/*` | Balances, transfers (build/estimate/sign/broadcast/track), validation, risk analysis |
 | `src/lib/btc/*` | Esplora client, address validation, PSBT build + local signing |
 | `src/lib/walletconnect/service.ts` | WalletKit session + request handling |
-| `src/lib/server/*` | Env, RPC proxy, history, prices, swaps, sessions, rate limiting, redacting logger |
+| `src/lib/server/*` | Env, RPC proxy, history, prices, market data, security data, billing, entitlements, swaps, sessions, rate limiting, redacting logger |
+| `src/lib/security/*` | Alerts, approval scanning/revoke, phishing heuristics, token risk normalisation (pure, tested) |
+| `src/lib/analytics/*` | Portfolio insights, performance windows, unusual balance changes (pure, tested) |
+| `src/lib/billing/plans.ts` | Plans, features, limits, entitlement resolution (client-safe) |
 | `src/app/(wallet)/*` | Authenticated wallet pages (require an unlocked vault) |
 | `src/proxy.ts` | Per-request Content Security Policy |
 | `prisma/schema.prisma` | Database schema (no secret columns, enforced by a test) |
@@ -90,6 +95,30 @@ All variables are documented in [`.env.example`](.env.example). Summary:
 | `DATABASE_URL` | Account sync | Wallet works; sync shows "not configured" |
 | `REDIS_URL` | Shared rate limits/cache | In-memory per instance |
 | `SESSION_SECRET` | Required in production | — |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_PRO`, `STRIPE_PRICE_ADVANCED` | Premium subscriptions (needs `DATABASE_URL`) | Premium page shows "billing not configured" |
+| `GOPLUS_API_BASE` (keyless) | Token, address and phishing-site security data | Checks show "security data unavailable"; local heuristics still run |
+| `NEXT_PUBLIC_SUPPORT_EMAIL` | Contact on the Help page | Help page says support is not configured |
+| `BILLING_DEV_PLAN` | Dev-only: unlock plan features without billing | — |
+
+### Premium subscriptions
+
+Plans (Free / Pro $9.99 / Advanced $19.99) are defined in `src/lib/billing/plans.ts` and unlock **platform features only**:
+advanced analytics, recorded history, advanced alerts, unlimited tracking, watchlist extras, risk monitoring, CSV reports.
+Wallet functions (create, import, send, receive, swap, dApps) are never gated.
+
+Flow: user signs in with their wallet (SIWE) → `POST /api/billing/checkout` creates a Stripe Checkout Session →
+Stripe calls `POST /api/billing/webhook` (signature-verified, idempotent) → the `Subscription` row changes →
+`GET /api/me/entitlements` returns the plan. The success redirect never grants anything by itself. Plan changes and
+cancellation go through the Stripe Customer Portal (`POST /api/billing/portal`). Test with card `4242 4242 4242 4242`.
+
+Note: features computed in the browser (analytics, tracking limits) are gated in the UI; a determined user could
+bypass that locally. `requireFeature()` in `src/lib/server/entitlements.ts` is the server-side gate for any future
+premium API endpoint.
+
+### Legal documents
+
+Drafts for counsel live in [`docs/legal/`](docs/legal) (privacy, terms, risk, cookies, security practices, data
+inventory, incident response, MiCA notes) and are rendered at `/legal/<name>`. They are **drafts, not legal advice**.
 
 ## Security notes
 

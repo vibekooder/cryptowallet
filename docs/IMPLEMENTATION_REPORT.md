@@ -82,13 +82,36 @@ the build sandbox), a live testnet *send* (needs faucet funds), Bitcoin broadcas
 | Dependency checks | ✅ | `npm audit` in CI |
 | Docker / deployment | ✅ | Multi-stage Dockerfile (non-root), compose with Postgres/Redis/migrations, healthcheck, GitHub Actions CI |
 
+### Wallet intelligence (v0.2, 2026-12-19)
+| Feature | Status | Notes |
+|---|---|---|
+| Token discovery (trending, popular, gainers, losers, search, token details) | ✅ live | CoinGecko; verified live through the running app. Gainers/losers limited to top 250 with ≥$1M volume. |
+| Newly listed tokens | 🔑 | CoinGecko Pro key only; otherwise the tab says so. |
+| Contract addresses per network + malicious-token check | ✅ / ⚠️ live | GoPlus token security (honeypot, taxes, owner powers, counterfeit, airdrop scam…). Never shows "safe": best verdict is "no known red flags". Unit-tested; provider host was blocked in the build sandbox, so not verified live. Mainnets only. |
+| Watchlist | ✅ | Local; Free 10 tokens, Pro unlimited + 7D/30D + sparklines. |
+| Public wallet tracking (EVM + Bitcoin) | ✅ | Watch-only, addresses only. Balances + history reuse the wallet engine. Free 2, Pro unlimited, Advanced combined dashboard. Verified in the browser e2e. |
+| Security center: token approvals | ✅ | Decodes approve / increaseAllowance / setApprovalForAll from history, reads live allowance, flags unlimited, personal-address and provider-flagged spenders, **revoke with local signing**. Verified on Anvil (unit + browser). Coverage = last 50 txs per network. |
+| Security alerts | ✅ | Unknown token airdrops, failed txs, first-time contract calls; Pro: address poisoning, unusually large transfers. Heuristic, labelled as such. |
+| Phishing website check | ✅ / ⚠️ live | Local heuristics (look-alike brands, punycode, IPs, bait words, secret-asking paths) + GoPlus phishing list when reachable. |
+| Portfolio analytics | ✅ | 24H/7D free; 30D/90D/1Y, insights (concentration, stablecoins, networks, gainers/losers) on Pro; risk indicators + unusual balance changes on Advanced. |
+| Recorded portfolio history | ✅ | Real hourly snapshots on this device from first use; nothing back-filled. |
+| CSV reports | ✅ | Holdings and activity (Advanced); formula-injection safe. |
+| Subscriptions (Stripe Checkout, Portal, webhooks) + entitlements | ✅ code / 🔑 | Signature-verified, idempotent webhooks; tested in memory and against real Postgres. **Not run against Stripe yet: needs test keys.** Live keys refused outside production. |
+| Help page, legal drafts | ✅ | 8 drafts in docs/legal, rendered at /legal/*; need legal review. |
+
+Verification for v0.2: 104/104 Vitest tests (incl. Anvil approval→revoke and Postgres billing), 25/25 browser steps on a
+production build (0 CSP violations), tsc and ESLint clean, `next build` passes.
+
 ## Known limitations / next steps
 
 1. **Live testnet smoke test** of every integration (RPC, history, prices, BTC testnet4, WalletConnect, 0x on mainnet with a tiny amount).
 2. **Independent security audit** before any real-funds use. Browser key storage is not hardware-wallet grade.
 3. Bitcoin: single address per account (no gap-limit scanning, change to same address), no RBF/fee bumping.
 4. EVM: no speed-up/cancel for stuck transactions, no ENS, no NFT display.
-5. Performance chart does not reflect historical balances.
+5. Performance chart does not reflect historical balances (recorded snapshots start when the user first opens the app).
+8. Premium gates for browser-computed features are UI-level; server-side gate exists for future premium APIs.
+9. Approval scan covers approvals in the indexer's recent window only; a full scan needs an Approval-log indexer.
+10. Tracked wallets and watchlist stay on the device (not yet synced to the account).
 6. Account sync uploads metadata but does not yet restore it on a new device (restore is via recovery phrase).
 7. Hardware wallet support (Ledger/Trezor), passkeys, and mobile/extension clients are future work; the
    `lib/` layer is framework-agnostic to make that possible.

@@ -1,7 +1,11 @@
 // End-to-end smoke test in a real browser against a running app + local Anvil.
 // Usage: APP_URL=http://localhost:3000 CHROME=/usr/bin/google-chrome node e2e/wallet-flow.mjs
 import { chromium } from "playwright-core";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { createPublicClient, createWalletClient, encodeFunctionData, erc20Abi, http, maxUint256 } from "viem";
+import { privateKeyToAccount } from "viem/accounts";
+import { anvil } from "viem/chains";
 
 const APP = process.env.APP_URL ?? "http://localhost:3000";
 const SHOTS = process.env.SHOTS ?? "e2e/screenshots";
@@ -133,6 +137,106 @@ for (const [path, text] of [["/portfolio", "Allocation"], ["/networks", "Testnet
     await shot(`09${path.replace("/", "-")}`);
   });
 }
+
+// ───────────── Wallet intelligence features ─────────────
+const RPC = process.env.RPC_URL ?? "http://127.0.0.1:8545";
+// Anvil dev account #0 = account 0 of the imported dev phrase (test-only key, no real value).
+const DEV = privateKeyToAccount("0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80");
+const pub = createPublicClient({ chain: anvil, transport: http(RPC) });
+const wal = createWalletClient({ chain: anvil, transport: http(RPC), account: DEV });
+const SPENDER = "0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65"; // Anvil account #4 (a personal address)
+
+await step("security center: finds an unlimited approval and revokes it", async () => {
+  const solc = createRequire(import.meta.url)("solc");
+  const src = readFileSync(new URL("../tests/fixtures/TestToken.sol", import.meta.url), "utf8");
+  const out = JSON.parse(solc.compile(JSON.stringify({ language: "Solidity", sources: { "T.sol": { content: src } }, settings: { evmVersion: "paris", outputSelection: { "*": { "*": ["abi", "evm.bytecode.object"] } } } })));
+  const c = out.contracts["T.sol"].TestToken;
+  const dh = await wal.deployContract({ abi: c.abi, bytecode: `0x${c.evm.bytecode.object}`, args: [DEV.address, 1_000_000_000n] });
+  const token = (await pub.waitForTransactionReceipt({ hash: dh })).contractAddress;
+  const ah = await wal.sendTransaction({ to: token, data: encodeFunctionData({ abi: erc20Abi, functionName: "approve", args: [SPENDER, maxUint256] }) });
+  await pub.waitForTransactionReceipt({ hash: ah });
+  await nav("/security-center");
+  await page.getByText("Personal address").first().waitFor({ timeout: 30_000 });
+  await page.getByText(/approval to a personal address/i).first().waitFor();
+  await shot("11-security-center");
+  await page.getByRole("button", { name: "Revoke" }).first().click();
+  await page.getByText("approve(spender, 0)").waitFor();
+  await page.getByRole("button", { name: "Confirm and sign" }).click();
+  await page.getByText("Revoke submitted").waitFor({ timeout: 30_000 });
+  for (let i = 0; i < 30; i++) {
+    const left = await pub.readContract({ address: token, abi: erc20Abi, functionName: "allowance", args: [DEV.address, SPENDER] });
+    if (left === 0n) break;
+    if (i === 29) throw new Error("allowance not revoked on-chain");
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  await page.getByText("No active approvals found").waitFor({ timeout: 30_000 });
+});
+
+await step("security center: phishing check", async () => {
+  await page.getByLabel("Website address").fill("https://metamask-wallet-verify.xyz");
+  await page.getByRole("button", { name: "Check", exact: true }).click();
+  await page.getByText("Imitates Metamask").waitFor({ timeout: 20_000 });
+  await shot("12-phishing-check");
+});
+
+await step("wallet tracking: add a public address and see its live balance", async () => {
+  await nav("/tracking");
+  await page.getByRole("button", { name: /Track a wallet/ }).click();
+  await page.getByLabel(/^Address/).fill("this is not an address");
+  await page.getByText(/Not a recognised EVM or Bitcoin address/).waitFor();
+  await page.getByLabel(/^Address/).fill(RECIPIENT);
+  await page.getByLabel(/Label/).fill("Recipient");
+  await page.getByRole("button", { name: "Start tracking" }).click();
+  await page.getByText("Recipient").first().click();
+  await page.getByText("Watch-only").waitFor();
+  await page.getByText(/ETH/).first().waitFor({ timeout: 30_000 });
+  await shot("13-tracked-wallet");
+});
+
+if (process.env.LIVE_MARKET === "1") {
+  await step("discover: live market data, token details, watchlist", async () => {
+    await nav("/discover");
+    await page.getByRole("tab", { name: "Popular" }).click();
+    await page.getByText("Bitcoin").first().waitFor({ timeout: 30_000 });
+    await shot("14-discover");
+    await page.getByRole("button", { name: "Add Ethereum to watchlist" }).first().click();
+    await page.getByText("Ethereum").first().click();
+    await page.getByText("Contracts and security").waitFor({ timeout: 30_000 });
+    await shot("15-token-details");
+    await nav("/watchlist");
+    await page.getByText("Ethereum").first().waitFor({ timeout: 30_000 });
+    await shot("16-watchlist");
+  });
+}
+
+for (const [path, text] of [["/premium", "Pro"], ["/help", "Frequently asked questions"]]) {
+  await step(`page ${path}`, async () => {
+    await nav(path);
+    await page.getByText(text).first().waitFor();
+    await shot(`17${path.replace("/", "-")}`);
+  });
+}
+
+await step("plan gating on portfolio", async () => {
+  await nav("/portfolio");
+  if (process.env.EXPECT_PLAN === "advanced") await page.getByText("Risk monitoring").first().waitFor({ timeout: 30_000 });
+  else await page.getByRole("link", { name: "See plans" }).first().waitFor();
+  await shot("18-portfolio-gating");
+});
+
+await step("legal pages render", async () => {
+  await page.goto(`${APP}/legal/privacy`);
+  await page.getByRole("heading", { name: "Privacy Policy" }).waitFor();
+  await page.getByText(/DRAFT for legal review/).first().waitFor();
+  await shot("19-legal");
+  await page.goto(`${APP}/legal/does-not-exist`);
+  await page.getByText(/404|could not be found/i).first().waitFor();
+  // Leaving the app reloaded it, which locks the vault: unlock again.
+  await page.goto(`${APP}/dashboard`);
+  await page.getByLabel("Password").fill(PW);
+  await page.getByRole("button", { name: /Unlock/ }).click();
+  await page.getByText("Total balance").waitFor();
+});
 
 await step("mobile layout", async () => {
   await page.setViewportSize({ width: 390, height: 844 });

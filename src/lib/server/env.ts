@@ -23,6 +23,18 @@ const schema = z.object({
   NEXT_PUBLIC_ENABLE_LOCAL_CHAIN: z.string().optional(),
   RATE_LIMIT_RPC_PER_MIN: z.coerce.number().default(600),
   TRUST_PROXY: z.string().optional(),
+  // Billing (Stripe). All optional: without them the Premium page says billing is not configured.
+  STRIPE_SECRET_KEY: z.string().optional(),
+  STRIPE_WEBHOOK_SECRET: z.string().optional(),
+  STRIPE_PRICE_PRO: z.string().optional(),
+  STRIPE_PRICE_ADVANCED: z.string().optional(),
+  /** Live-mode Stripe keys are refused unless this is "true" (and NODE_ENV=production). */
+  STRIPE_ALLOW_LIVE: z.string().optional(),
+  /** Development only: pretend the signed-out/free user has this plan. Ignored when NODE_ENV=production. */
+  BILLING_DEV_PLAN: z.enum(["free", "pro", "advanced"]).optional(),
+  // Token / site security data (GoPlus Security). Works keyless with rate limits.
+  GOPLUS_API_BASE: z.string().url().default("https://api.gopluslabs.io/api/v1"),
+  SECURITY_DATA_DISABLED: z.string().optional(),
 });
 
 export type ServerEnv = z.infer<typeof schema>;

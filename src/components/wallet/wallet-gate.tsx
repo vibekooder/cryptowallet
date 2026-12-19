@@ -2,6 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useKeyring } from "@/hooks/use-stores";
+import { SnapshotRecorder } from "./analytics";
 import { AppShell } from "./app-shell";
 import { UnlockScreen } from "./unlock-screen";
 import { WalletConnectModal } from "./walletconnect-modal";
@@ -21,6 +22,7 @@ export function WalletGate({ children }: { children: React.ReactNode }) {
     <AppShell>
       {children}
       <WalletConnectModal />
+      <SnapshotRecorder />
     </AppShell>
   );
 }

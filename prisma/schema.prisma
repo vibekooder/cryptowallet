@@ -27,6 +27,9 @@ model User {
   transactions Transaction[]
   preferences  UserPreferences?
   securityEvents SecurityEvent[]
+  /// Stripe customer id (public identifier, not a secret). Set by the billing webhook.
+  stripeCustomerId String?        @unique
+  subscriptions    Subscription[]
 }
 
 model Session {
@@ -157,4 +160,31 @@ model SecurityEvent {
   createdAt DateTime @default(now())
 
   @@index([userId, createdAt])
+}
+
+/// Platform subscription mirrored from Stripe webhooks (Stripe is the source of truth).
+/// Grants platform features only; never gates access to keys or funds.
+model Subscription {
+  /// Stripe subscription id (sub_...)
+  id                String    @id
+  userId            String
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// "pro" | "advanced", derived from the Stripe price id
+  plan              String
+  priceId           String
+  /// Stripe status: active | trialing | past_due | canceled | unpaid | incomplete | incomplete_expired | paused
+  status            String
+  currentPeriodEnd  DateTime?
+  cancelAtPeriodEnd Boolean   @default(false)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([userId])
+}
+
+/// Processed Stripe webhook event ids, for idempotency.
+model StripeEvent {
+  id        String   @id
+  type      String
+  createdAt DateTime @default(now())
 }

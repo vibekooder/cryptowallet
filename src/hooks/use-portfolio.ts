@@ -5,7 +5,13 @@ import { fetchEvmBalances } from "@/lib/evm/balances";
 import { publicClientFor } from "@/lib/evm/client";
 import { btcBalanceFromStats, EsploraClient } from "@/lib/btc/esplora";
 import { friendlyError, toNumber } from "@/lib/util/format";
-import type { Account } from "@/lib/wallet/types";
+
+/** Anything with public addresses: a local account or a watch-only tracked wallet. */
+export interface AddressOwner {
+  id: string;
+  evmAddress: `0x${string}` | null;
+  btc: { mainnet: string; testnet: string } | null;
+}
 import { useActiveNetworks, usePrefs } from "./use-stores";
 
 export interface Holding {
@@ -40,14 +46,15 @@ export function tokensFor(network: Network, custom: Record<string, TokenConfig[]
   return [...network.tokens, ...extra.filter((t) => !seen.has(t.address.toLowerCase()))];
 }
 
-export function addressFor(account: Account, network: Network): string | null {
+export function addressFor(account: AddressOwner, network: Network): string | null {
   if (network.family === "evm") return account.evmAddress;
   if (!account.btc) return null;
-  return network.isTestnet ? account.btc.testnet : account.btc.mainnet;
+  return (network.isTestnet ? account.btc.testnet : account.btc.mainnet) || null;
 }
 
-async function loadHoldings(network: Network, account: Account, custom: Record<string, TokenConfig[]>): Promise<Holding[]> {
+async function loadHoldings(network: Network, account: AddressOwner, custom: Record<string, TokenConfig[]>): Promise<Holding[]> {
   if (network.family === "evm") {
+    if (!account.evmAddress) return [];
     const tokens = tokensFor(network, custom);
     const bals = await fetchEvmBalances(publicClientFor(network), network, account.evmAddress, tokens);
     return bals.map((b) => ({
@@ -69,14 +76,14 @@ async function loadHoldings(network: Network, account: Account, custom: Record<s
   return [{ id: assetId(network.id), network, symbol: network.nativeSymbol, name: network.nativeName, decimals: 8, raw: bal.total, pendingRaw: bal.unconfirmed, coingeckoId: network.nativeCoingeckoId, isNative: true }];
 }
 
-export function useHoldings(account: Account | null) {
+export function useHoldings(account: AddressOwner | null) {
   const networks = useActiveNetworks();
   const prefs = usePrefs();
   const queries = useQueries({
     queries: networks.map((n) => ({
       queryKey: ["holdings", n.id, account?.id, n.family === "evm" ? tokensFor(n, prefs.customTokens).length : 0],
       queryFn: () => loadHoldings(n, account!, prefs.customTokens),
-      enabled: Boolean(account) && (n.family === "evm" || Boolean(account?.btc)),
+      enabled: Boolean(account && addressFor(account, n)),
       refetchInterval: 30_000,
       retry: 1,
     })),
@@ -124,7 +131,7 @@ export interface ValuedHolding extends Holding {
 }
 
 /** Combines balances with prices. On testnets values are "reference only" (mainnet price × test balance). */
-export function useValuedPortfolio(account: Account | null) {
+export function useValuedPortfolio(account: AddressOwner | null) {
   const h = useHoldings(account);
   const prefs = usePrefs();
   const prices = usePrices(h.holdings.map((x) => x.coingeckoId ?? ""));
