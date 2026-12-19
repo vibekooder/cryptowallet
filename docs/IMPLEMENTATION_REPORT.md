@@ -8,16 +8,19 @@ Legend: ✅ works and is verified by automated tests or a browser run · 🔑 wo
 
 | Check | Result |
 |---|---|
-| Unit + integration tests (`npm test`) | **65/65 pass**. EVM tests sign and broadcast real transactions on a local Anvil chain. |
+| Unit + integration tests (`npm test`) | **66/66 pass**. EVM tests sign and broadcast real transactions on a local Anvil chain. |
 | Browser end-to-end (`e2e/wallet-flow.mjs`, headless Chrome, production build) | **17/17 steps pass**: create → verify phrase → lock/unlock → import → live balance → receive/QR → address validation → send 1.5 ETH → confirmed in Activity → all other pages → mobile layout. **0 CSP violations.** |
 | `tsc --noEmit`, ESLint (incl. React Compiler rules) | Clean |
 | `next build` (standalone output) | Passes |
 | `npm audit --omit=dev` | 0 vulnerabilities in production dependencies (one dev-only advisory in `solc`'s `tmp`, used only to compile the test token) |
 
-**Not verified from the build environment:** live calls to public testnet RPCs, Blockscout/Etherscan, CoinGecko,
-mempool.space, 0x and WalletConnect, because the sandbox network blocks those hosts. The code paths are covered by
-tests using recorded response shapes and by the local-chain tests, but they still need a live smoke test on
-Sepolia/Base Sepolia and Bitcoin testnet4.
+**Live checks (2026-12-19), through the running app:** Ethereum Sepolia RPC (chain id, real balances), Blockscout
+Sepolia history (99 real ETH + USDC transactions parsed), CoinGecko prices in USD/EUR with 24h change and price
+history, and Bitcoin testnet4 via mempool.space (fee estimates, real address balance). The live run found and fixed
+one bug: testnet4 fee estimates below 1 sat/vB, which are now raised to the 1 sat/vB relay minimum.
+
+**Still not verified live:** RPC endpoints for Base/Arbitrum/OP Sepolia, Amoy and BSC testnet (hosts not allowed in
+the build sandbox), a live testnet *send* (needs faucet funds), Bitcoin broadcast, 0x swaps and WalletConnect (need API keys).
 
 ## Features
 

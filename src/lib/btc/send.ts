@@ -8,6 +8,7 @@ import { btcNetworkParams } from "@/lib/wallet/derivation";
 import type { EsploraUtxo } from "./esplora";
 
 export const DUST_LIMIT = 546n;
+export const MIN_RELAY_FEE_RATE = 1;
 
 export interface BtcBuildInput {
   network: "mainnet" | "testnet";
@@ -39,7 +40,7 @@ export function buildBtcTransfer(i: BtcBuildInput): BtcBuilt {
   const net = btcNetworkParams(i.network);
   const spend = btc.p2wpkh(i.from.publicKey, net);
   if (spend.address !== i.from.address) throw new BtcTxError("INVALID", "Key does not match sender address");
-  if (!Number.isFinite(i.feeRate) || i.feeRate < 1 || i.feeRate > 2000) throw new BtcTxError("INVALID", "Fee rate must be between 1 and 2000 sat/vB");
+  if (!Number.isFinite(i.feeRate) || i.feeRate <= 0 || i.feeRate > 2000) throw new BtcTxError("INVALID", "Fee rate must be between 1 and 2000 sat/vB");
   if (!i.sendMax && i.amount < DUST_LIMIT) throw new BtcTxError("DUST", `Minimum amount is ${DUST_LIMIT} sats (dust limit).`);
   const inputs = i.utxos.map((u) => ({
     txid: u.txid,
@@ -48,7 +49,8 @@ export function buildBtcTransfer(i: BtcBuildInput): BtcBuilt {
   }));
   const total = inputs.reduce((s, x) => s + x.witnessUtxo.amount, 0n);
   if (!inputs.length || total === 0n) throw new BtcTxError("INSUFFICIENT_FUNDS", "No spendable bitcoin on this address.");
-  const feePerByte = BigInt(Math.ceil(i.feeRate));
+  // Estimators (notably on testnets) can return < 1 sat/vB; nodes reject below the 1 sat/vB minimum relay fee.
+  const feePerByte = BigInt(Math.max(MIN_RELAY_FEE_RATE, Math.ceil(i.feeRate)));
   const selected = i.sendMax
     ? btc.selectUTXO(inputs, [], "all", { changeAddress: i.to, feePerByte, network: net, createTx: true, bip69: true })
     : btc.selectUTXO(inputs, [{ address: i.to, amount: i.amount }], "default", { changeAddress: i.from.address, feePerByte, network: net, createTx: true, bip69: true, dust: DUST_LIMIT });

@@ -40,6 +40,12 @@ describe("Bitcoin module (separate from EVM)", async () => {
     expect(Number(built.fee) / tx.vsize).toBeGreaterThanOrEqual(4.9);
   });
 
+  it("raises sub-1 sat/vB testnet estimates to the 1 sat/vB relay minimum", () => {
+    const built = buildBtcTransfer({ network: "testnet", from: { address: me.address, publicKey: me.publicKey }, to: dest, amount: 10_000n, feeRate: 0.1, utxos: [utxo(50_000)] });
+    const { hex: raw } = signBtc(built, me.privateKey);
+    expect(Number(built.fee) / btc.Transaction.fromRaw(hex.decode(raw)).vsize).toBeGreaterThanOrEqual(1);
+  });
+
   it("sends the whole balance minus fee with sendMax", () => {
     const built = buildBtcTransfer({ network: "testnet", from: { address: me.address, publicKey: me.publicKey }, to: dest, amount: 0n, sendMax: true, feeRate: 2, utxos: [utxo(10_000), utxo(5_000, 1)] });
     expect(built.amount + built.fee).toBe(15_000n);

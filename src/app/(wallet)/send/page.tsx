@@ -123,7 +123,8 @@ function SendInner() {
         setReview({ key: formKey, family: "evm", prepared, to: addrCheck.address as `0x${string}`, amount, holding, warnings });
       } else {
         const n = network as BtcNetwork;
-        const feeRate = btcFees.data?.[btcTarget] ?? btcFees.data?.["6"];
+        const estimate = btcFees.data?.[btcTarget] ?? btcFees.data?.["6"];
+        const feeRate = estimate ? Math.max(1, estimate) : undefined;
         if (!feeRate) throw new Error("Fee estimates are unavailable. Try again shortly.");
         const key = await getBtcKey(account!.id, n.btcNetwork);
         const utxos = await btcClient(n.btcNetwork).utxos(key.address);
@@ -277,7 +278,7 @@ function SendInner() {
               : ([["1", "Fast", "~10 min"], ["6", "Normal", "~1 hour"], ["144", "Slow", "~1 day"]] as const).map(([t, l, eta]) => (
                   <button key={t} type="button" aria-pressed={btcTarget === t} onClick={() => setBtcTarget(t)} className={`flex-1 rounded-lg border px-3 py-2 text-left text-sm ${btcTarget === t ? "border-foreground bg-muted" : "bg-card"}`}>
                     <span className="block">{l}</span>
-                    <span className="block text-xs text-muted-foreground">{btcFees.data?.[t] ? `${btcFees.data[t].toFixed(1)} sat/vB` : "…"} · {eta}</span>
+                    <span className="block text-xs text-muted-foreground">{btcFees.data?.[t] ? `${Math.max(1, btcFees.data[t]).toFixed(1)} sat/vB` : "…"} · {eta}</span>
                   </button>
                 ))}
           </div>
