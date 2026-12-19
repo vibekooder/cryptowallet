@@ -1,0 +1,190 @@
+// Vault database schema.
+//
+// SECURITY INVARIANT: this database never stores recovery phrases, private keys,
+// extended private keys, vault passwords or any encrypted key material. Wallets
+// are non-custodial: keys are generated, encrypted and used only in the browser.
+// The backend stores public, non-sensitive metadata only (addresses, labels,
+// preferences, transaction hashes the user chose to track).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// A user is identified by a wallet address they proved control of (Sign-In with Ethereum).
+model User {
+  id           String           @id @default(cuid())
+  /// Lower-cased EVM address used to sign in.
+  primaryAddress String         @unique
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  sessions     Session[]
+  wallets      WalletMetadata[]
+  transactions Transaction[]
+  preferences  UserPreferences?
+  securityEvents SecurityEvent[]
+  /// Stripe customer id (public identifier, not a secret). Set by the billing webhook.
+  stripeCustomerId String?        @unique
+  subscriptions    Subscription[]
+}
+
+model Session {
+  id         String   @id @default(cuid())
+  /// SHA-256 hash of the opaque session token. The raw token only lives in an httpOnly cookie.
+  tokenHash  String   @unique
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userAgent  String?
+  ipHash     String?
+  createdAt  DateTime @default(now())
+  expiresAt  DateTime
+  revokedAt  DateTime?
+
+  @@index([userId])
+}
+
+/// SIWE nonces, single use.
+model AuthNonce {
+  nonce     String   @id
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  usedAt    DateTime?
+}
+
+/// Public description of a wallet the user manages locally. No key material.
+model WalletMetadata {
+  id        String          @id @default(cuid())
+  userId    String
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Random id generated client-side for the local vault entry.
+  localId   String
+  label     String
+  /// "mnemonic" | "privateKey"
+  kind      String
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+  accounts  WalletAccount[]
+
+  @@unique([userId, localId])
+}
+
+model WalletAccount {
+  id             String         @id @default(cuid())
+  walletId       String
+  wallet         WalletMetadata @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  /// "evm" | "btc"
+  chainFamily    String
+  /// Public address only.
+  address        String
+  /// Derivation path (public information), null for imported private keys.
+  derivationPath String?
+  label          String
+  index          Int
+  createdAt      DateTime       @default(now())
+
+  @@unique([walletId, chainFamily, address])
+  @@index([address])
+}
+
+model SupportedNetwork {
+  id          String  @id // e.g. "eip155:1", "bip122:mainnet"
+  name        String
+  family      String // "evm" | "btc"
+  chainId     Int?
+  isTestnet   Boolean
+  enabled     Boolean @default(true)
+  explorerUrl String
+  assets      Asset[]
+}
+
+model Asset {
+  id         String           @id // e.g. "eip155:1/erc20:0xa0b8..."
+  networkId  String
+  network    SupportedNetwork @relation(fields: [networkId], references: [id], onDelete: Cascade)
+  symbol     String
+  name       String
+  decimals   Int
+  /// null for the native asset
+  contract   String?
+  coingeckoId String?
+
+  @@index([networkId])
+}
+
+/// Transactions the user broadcast from this app and chose to sync, tracked by hash.
+model Transaction {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  networkId String
+  hash      String
+  from      String
+  to        String?
+  /// Decimal string in base units
+  value     String
+  assetSymbol String
+  /// "pending" | "confirmed" | "failed" | "dropped"
+  status    String
+  kind      String // "send" | "swap" | "approve" | "contract" | "dapp"
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([networkId, hash])
+  @@index([userId, createdAt])
+}
+
+model UserPreferences {
+  userId        String   @id
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fiatCurrency  String   @default("USD")
+  theme         String   @default("system")
+  testnetMode   Boolean  @default(true)
+  hiddenNetworks String[] @default([])
+  autoLockMinutes Int    @default(15)
+  updatedAt     DateTime @updatedAt
+}
+
+model SecurityEvent {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  /// "sign_in" | "sign_out" | "sign_in_failed" | "session_revoked" | "rate_limited"
+  type      String
+  ipHash    String?
+  userAgent String?
+  detail    String?
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+/// Platform subscription mirrored from Stripe webhooks (Stripe is the source of truth).
+/// Grants platform features only; never gates access to keys or funds.
+model Subscription {
+  /// Stripe subscription id (sub_...)
+  id                String    @id
+  userId            String
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// "pro" | "advanced", derived from the Stripe price id
+  plan              String
+  priceId           String
+  /// Stripe status: active | trialing | past_due | canceled | unpaid | incomplete | incomplete_expired | paused
+  status            String
+  currentPeriodEnd  DateTime?
+  cancelAtPeriodEnd Boolean   @default(false)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([userId])
+}
+
+/// Processed Stripe webhook event ids, for idempotency.
+model StripeEvent {
+  id        String   @id
+  type      String
+  createdAt DateTime @default(now())
+}
